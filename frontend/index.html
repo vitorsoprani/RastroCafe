@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RastroCafé — Controle de Café em Armazém</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <h1>☕ RastroCafé</h1>
+      <p id="status-rede" class="subtitulo">Conecte sua carteira (MetaMask) para começar.</p>
+    </div>
+    <button id="btn-conectar" class="btn-primario">Conectar MetaMask</button>
+  </header>
+
+  <details class="card ajuda">
+    <summary>Como funciona?</summary>
+    <ul>
+      <li>Este sistema é um <strong>registro público e imutável</strong> do café guardado no armazém: qualquer pessoa pode conferir os números.</li>
+      <li>Toda movimentação precisa de <strong>duas confirmações</strong>: uma do armazém e outra do produtor.</li>
+      <li>Ao confirmar uma ação, a <strong>MetaMask</strong> abre uma janela pedindo sua aprovação. Leia e clique em "Confirmar".</li>
+      <li>Depois de confirmar, aguarde alguns segundos até a tela atualizar.</li>
+    </ul>
+  </details>
+
+  <!-- Barra de informações da carteira conectada -->
+  <section id="barra-usuario" class="card info-usuario hidden">
+    <div>
+      <strong>Carteira:</strong> <span id="user-address">-</span><br />
+      <strong>Perfil:</strong> <span id="user-perfil">-</span>
+    </div>
+  </section>
+
+  <!-- Mensagens de feedback (carregando, sucesso ou erro) -->
+  <div id="alerta-feedback" class="alerta hidden"></div>
+
+  <!-- Resumo geral do armazém -->
+  <section id="painel-resumo" class="card hidden">
+    <h2>Situação do armazém</h2>
+    <div class="grid-numeros">
+      <div class="numero"><span>Café no galpão</span><strong id="res-total">-</strong><small>Total físico guardado</small></div>
+      <div class="numero"><span>Café do armazém</span><strong id="res-proprio">-</strong><small>Comprado dos produtores</small></div>
+      <div class="numero"><span>Café de clientes</span><strong id="res-clientes">-</strong><small>Sob custódia</small></div>
+      <div class="numero"><span>Cotação da saca</span><strong id="res-preco">-</strong><small>Valor de referência hoje</small></div>
+    </div>
+  </section>
+
+  <main class="grid-principal">
+    <!-- PAINEL PRODUTOR -->
+    <section id="painel-produtor" class="card painel-produtor hidden">
+      <h2>Meu café</h2>
+      <div class="grid-numeros">
+        <div class="numero"><span>Saldo livre</span><strong id="prod-livre">-</strong><small>Disponível para usar</small></div>
+        <div class="numero"><span>Em análise</span><strong id="prod-bloqueado">-</strong><small>Aguardando o armazém</small></div>
+      </div>
+      <p id="prod-aviso" class="alerta info hidden"></p>
+
+      <hr />
+      <h3>Retirar café do armazém</h3>
+      <p class="descricao">Você pede a retirada e o armazém confirma a entrega física. As sacas ficam reservadas até lá.</p>
+      <form id="form-resgate" class="formulario">
+        <label for="input-resgate-qtd">Quantidade de sacas:</label>
+        <input type="number" id="input-resgate-qtd" min="1" step="1" required />
+        <button type="submit" class="btn-primario">Solicitar retirada</button>
+      </form>
+
+      <hr />
+      <h3>Vender café ao armazém</h3>
+      <p class="descricao">O preço é fixado pela cotação do momento do pedido. O armazém pode aceitar ou recusar.</p>
+      <form id="form-venda" class="formulario">
+        <label for="input-venda-qtd">Quantidade de sacas:</label>
+        <input type="number" id="input-venda-qtd" min="1" step="1" required />
+        <small id="venda-estimativa" class="dica"></small>
+        <button type="submit" class="btn-primario">Propor venda</button>
+      </form>
+    </section>
+
+    <!-- PAINEL GERENTE -->
+    <section id="painel-gerente" class="card painel-gerente hidden">
+      <h2>Painel do gerente</h2>
+
+      <h3>Registrar depósito</h3>
+      <p class="descricao">Informe as sacas pesadas. O saldo só é creditado quando o produtor confirmar.</p>
+      <form id="form-deposito" class="formulario">
+        <label for="select-deposito-produtor">Produtor:</label>
+        <select id="select-deposito-produtor" required></select>
+        <label for="input-deposito-qtd">Quantidade de sacas:</label>
+        <input type="number" id="input-deposito-qtd" min="1" step="1" required />
+        <button type="submit" class="btn-primario">Registrar depósito</button>
+      </form>
+
+      <hr />
+      <h3>Cadastrar produtor</h3>
+      <form id="form-produtor" class="formulario">
+        <label for="input-novo-produtor">Endereço da carteira do produtor:</label>
+        <input type="text" id="input-novo-produtor" placeholder="0x..." autocomplete="off" required />
+        <button type="submit" class="btn-primario">Cadastrar</button>
+      </form>
+
+      <hr />
+      <h3>Atualizar cotação</h3>
+      <form id="form-preco" class="formulario">
+        <label for="input-novo-preco" id="label-novo-preco">Nova cotação da saca:</label>
+        <input type="text" inputmode="decimal" id="input-novo-preco" autocomplete="off" required />
+        <button type="submit" class="btn-primario">Atualizar cotação</button>
+      </form>
+
+      <hr />
+      <h3>Exportar / revender café do armazém</h3>
+      <p class="descricao">Só é possível sair com café que o armazém comprou. Disponível: <strong id="exportar-disponivel">-</strong></p>
+      <form id="form-exportar" class="formulario">
+        <label for="input-exportar-qtd">Quantidade de sacas:</label>
+        <input type="number" id="input-exportar-qtd" min="1" step="1" required />
+        <button type="submit" class="btn-secundario">Registrar saída</button>
+      </form>
+
+      <hr />
+      <details>
+        <summary>Transferir a função de gerente</summary>
+        <form id="form-gerente" class="formulario">
+          <p class="descricao">Atenção: você perderá o acesso a este painel.</p>
+          <label for="input-novo-gerente">Endereço da nova carteira:</label>
+          <input type="text" id="input-novo-gerente" placeholder="0x..." autocomplete="off" required />
+          <button type="submit" class="btn-perigo">Transferir</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- SOLICITAÇÕES -->
+    <section id="painel-propostas" class="card card-largo hidden">
+      <div class="cabecalho-tabela">
+        <h2>Solicitações</h2>
+        <div class="filtros">
+          <label id="wrap-filtro-minhas" class="hidden"><input type="checkbox" id="filtro-minhas" checked /> Somente as minhas</label>
+          <select id="filtro-status" aria-label="Filtrar por situação">
+            <option value="pendentes">Pendentes</option>
+            <option value="todas">Todas</option>
+          </select>
+          <button id="btn-atualizar" class="btn-secundario">Atualizar</button>
+        </div>
+      </div>
+      <div class="tabela-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Nº</th><th>Tipo</th><th>Produtor</th><th>Sacas</th><th>Valor</th><th>Situação</th><th>Data</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-propostas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRODUTORES -->
+    <section id="painel-produtores" class="card card-largo hidden">
+      <h2>Produtores cadastrados</h2>
+      <div class="tabela-scroll">
+        <table>
+          <thead>
+            <tr><th>Carteira</th><th>Saldo livre</th><th>Em análise</th><th>Total em custódia</th></tr>
+          </thead>
+          <tbody id="tabela-produtores"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
